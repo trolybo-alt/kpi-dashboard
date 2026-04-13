@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Quản trị KPI — Back Office T1–T2/2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #f9f8f5;
+  --border: #e8e6e0;
+  --border2: #d4d0c8;
+  --text: #1a1916;
+  --text2: #5a5650;
+  --text3: #9a9690;
+  --red: #c8372d;
+  --red-bg: #fdf0ef;
+  --red-border: #f5c4c1;
+  --amber: #b06a00;
+  --amber-bg: #fdf5e6;
+  --amber-border: #f5d99a;
+  --green: #2a6b3c;
+  --green-bg: #edf6f0;
+  --green-border: #a8d9b8;
+  --blue: #1a4d8c;
+  --blue-bg: #eef4fc;
+  --blue-border: #a8c8f0;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Be Vietnam Pro', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+
+.shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px; flex-shrink: 0; background: var(--text); color: #f0ede6;
+  display: flex; flex-direction: column; padding: 0;
+}
+.sidebar-head { padding: 20px 18px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-head .logo { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 6px; }
+.sidebar-head h1 { font-size: 14px; font-weight: 600; color: #f0ede6; line-height: 1.4; }
+.sidebar-head .period { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 3px; }
+
+.nav-group { padding: 16px 0 8px; }
+.nav-label { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,0.25); padding: 0 18px; margin-bottom: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 18px;
+  cursor: pointer; border-left: 3px solid transparent; transition: all .15s;
+  font-size: 13px; color: rgba(255,255,255,0.55);
+}
+.nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+.nav-item.active { background: rgba(255,255,255,0.1); border-left-color: #e8c84a; color: #f0ede6; font-weight: 500; }
+.nav-item .icon { width: 16px; height: 16px; opacity: .7; flex-shrink: 0; }
+.nav-item.active .icon { opacity: 1; }
+.nav-badge { margin-left: auto; font-size: 10px; background: rgba(200,55,45,0.8); color: #fff; border-radius: 10px; padding: 1px 6px; }
+
+.sidebar-footer { margin-top: auto; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 11px; color: rgba(255,255,255,0.25); }
+
+/* MAIN */
+.main { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-title { font-size: 15px; font-weight: 600; }
+.topbar-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+.btn { font-family: inherit; font-size: 12px; padding: 6px 14px; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--border2); background: var(--surface); color: var(--text2); }
+.btn:hover { background: var(--surface2); }
+.btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
+.btn-primary:hover { background: #2c2a25; }
+
+select.sel {
+  font-family: inherit; font-size: 12px; padding: 6px 10px; border-radius: var(--radius);
+  border: 1px solid var(--border2); background: var(--surface); color: var(--text);
+  cursor: pointer; appearance: none; padding-right: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239a9690' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center;
+}
+
+.content { padding: 24px; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* METRIC CARDS */
+.kv-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+.kv {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 14px 16px;
+}
+.kv-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; font-weight: 500; }
+.kv-val { font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.kv-sub { font-size: 11px; color: var(--text3); }
+.kv-r .kv-val { color: var(--red); }
+.kv-g .kv-val { color: var(--green); }
+.kv-a .kv-val { color: var(--amber); }
+.kv-b .kv-val { color: var(--blue); }
+
+/* SIGNAL CARDS */
+.signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.signal { border-radius: var(--radius-lg); padding: 14px 16px; border: 1px solid; }
+.signal-r { background: var(--red-bg); border-color: var(--red-border); }
+.signal-a { background: var(--amber-bg); border-color: var(--amber-border); }
+.signal-g { background: var(--green-bg); border-color: var(--green-border); }
+.signal-tag { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.signal-r .signal-tag { color: var(--red); }
+.signal-a .signal-tag { color: var(--amber); }
+.signal-g .signal-tag { color: var(--green); }
+.signal-title { font-size: 13px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+.signal-body { font-size: 12px; line-height: 1.6; color: var(--text2); }
+.signal-action { margin-top: 10px; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.signal-r .signal-action { color: var(--red); }
+.signal-a .signal-action { color: var(--amber); }
+.signal-g .signal-action { color: var(--green); }
+
+/* GRID LAYOUTS */
+.row2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 14px; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.row-full { margin-bottom: 14px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px 18px;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.card-title { font-size: 13px; font-weight: 600; }
+.card-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* LEGEND */
+.leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--text2); margin-bottom: 10px; }
+.dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 7px 10px; font-size: 11px; font-weight: 600; color: var(--text3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 7px 10px; font-size: 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.tbl-wrap { overflow-x: auto; }
+
+/* BADGES */
+.bdg { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.bdg-r { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+.bdg-g { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.bdg-a { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+
+/* HEATMAP */
+.hm-wrap { overflow-x: auto; }
+.hm-table { width: 100%; border-collapse: collapse; }
+.hm-table th { padding: 6px 10px; font-size: 11px; font-weight: 600; color: var(--text3); border-bottom: 1px solid var(--border); text-align: center; }
+.hm-table th:first-child { text-align: left; width: 160px; }
+.hm-table td { padding: 5px 6px; text-align: center; }
+.hm-table td:first-child { text-align: left; font-size: 12px; padding: 5px 10px; color: var(--text2); }
+.hm-cell { border-radius: 5px; padding: 5px 8px; font-size: 12px; font-weight: 600; display: inline-block; min-width: 56px; }
+
+/* SCORE BAR */
+.score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.score-bar { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 3px; }
+
+/* PERSON CARD */
+.person-header { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 14px; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: var(--blue); flex-shrink: 0; }
+.person-name { font-size: 15px; font-weight: 600; }
+.person-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.person-score-big { margin-left: auto; text-align: right; }
+.person-score-big .val { font-size: 28px; font-weight: 700; }
+.person-score-big .label { font-size: 11px; color: var(--text3); }
+
+/* FILTER BAR */
+.filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.filter-bar label { font-size: 12px; color: var(--text3); font-weight: 500; }
+
+/* STATUS DOT */
+.status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
+.st-r { background: var(--red); }
+.st-a { background: var(--amber); }
+.st-g { background: var(--green); }
+
+/* TREND */
+.trend-up { color: var(--green); font-weight: 600; }
+.trend-dn { color: var(--red); font-weight: 600; }
+.trend-eq { color: var(--text3); }
+
+/* SECTION HEADER */
+.section-head { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin: 0 0 12px; }
+
+/* NOTE BOX */
+.note-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-top: 8px; }
+.note-box .note-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); margin-bottom: 4px; }
+.note-box .note-text { font-size: 12px; line-height: 1.6; color: var(--text2); }
+
+/* CHART WRAPPER */
+.chart-wrap { position: relative; width: 100%; }
+
+/* SCROLLABLE AREA */
+.scroll-list { max-height: 320px; overflow-y: auto; }
+
+/* RANK LIST */
+.rank-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.rank-item:last-child { border: none; }
+.rank-n { width: 22px; font-size: 12px; font-weight: 700; color: var(--text3); text-align: center; }
+.rank-info { flex: 1; }
+.rank-name { font-size: 12px; font-weight: 500; }
+.rank-dept { font-size: 11px; color: var(--text3); }
+.rank-score { font-size: 13px; font-weight: 700; }
+
+/* DIVIDER */
+hr.div { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* PAGE TRANSITION */
+.page { animation: fadeIn .18s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* TOOLTIP */
+[title] { cursor: help; }
+
+/* Print / export */
+@media print {
+  .sidebar, .topbar-actions { display: none; }
+  .shell { display: block; }
+  .main { overflow: visible; }
+  .page.active { display: block !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-head">
+    <div class="logo">Back Office</div>
+    <h1>Dashboard Quản trị KPI</h1>
+    <div class="period">T1–T2 / 2026</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Cấp quản trị</div>
+    <div class="nav-item active" onclick="goPage('co',this)">
+      <svg class="icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 8h6M5 11h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Cấp công ty
+    </div>
+    <div class="nav-item" onclick="goPage('pb',this)">
+      <svg class="icon" viewBox="0 0 16 16" fill="none"><path d="M2 13V7l6-4 6 4v6" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><rect x="5" y="9" width="2.5" height="4" rx=".5" fill="currentColor" opacity=".4"/><rect x="8.5" y="9" width="2.5" height="4" rx=".5" fill="currentColor" opacity=".4"/></svg>
+      Cấp phòng ban
+      <span class="nav-badge" id="nb-pb">—</span>
+    </div>
+    <div class="nav-item" onclick="goPage('cn',this)">
+      <svg class="icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 13c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Cấp cá nhân
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Phân tích</div>
+    <div class="nav-item" onclick="goPage('alert',this)">
+      <svg class="icon" viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 4h4l-3 2.5 1 4L8 10l-3.5 2.5 1-4L2.5 6h4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      Danh sách cảnh báo
+      <span class="nav-badge" id="nb-alert">—</span>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">Dữ liệu: Tổng hợp KPI T1–T2/2026</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="page-title">Tổng quan công ty</div>
+      <div class="topbar-sub" id="page-sub">Back Office — 13 phòng ban — 65 nhân sự</div>
+    </div>
+    <div class="topbar-actions">
+      <select class="sel" id="global-ky" onchange="applyGlobalFilter()">
+        <option value="all">Tất cả kỳ</option>
+        <option value="1">Tháng 1/2026</option>
+        <option value="2">Tháng 2/2026</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- PAGE: CÔNG TY -->
+    <div class="page active" id="page-co">
+      <div class="kv-grid" id="co-kv"></div>
+      <div class="signal-grid" id="co-signals"></div>
+      <div class="row2">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Xếp hạng phòng ban theo điểm TB</div><div class="card-sub">Màu = mức độ rủi ro</div></div>
+          </div>
+          <div class="leg">
+            <span><span class="dot" style="background:#c8372d"></span>Nguy hiểm &lt;90%</span>
+            <span><span class="dot" style="background:#b06a00"></span>Chú ý 90–97%</span>
+            <span><span class="dot" style="background:#2a6b3c"></span>Tốt ≥97%</span>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="c-rank" role="img" aria-label="Xếp hạng phòng ban theo điểm KPI trung bình"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Phân bổ kết quả</div></div>
+          <div class="chart-wrap" style="height:180px"><canvas id="c-donut" role="img" aria-label="Donut kết quả đánh giá"></canvas></div>
+          <div id="donut-leg" class="leg" style="justify-content:center;margin-top:10px"></div>
+          <hr class="div">
+          <div class="card-title" style="margin-bottom:10px;font-size:12px">So sánh T1 vs T2</div>
+          <table>
+            <thead><tr><th>Chỉ số</th><th>T1/2026</th><th>T2/2026</th><th>Δ</th></tr></thead>
+            <tbody id="co-compare"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="row-full card" style="margin-bottom:14px">
+        <div class="card-head">
+          <div><div class="card-title">Xu hướng điểm KPI trung bình theo tháng</div><div class="card-sub">Điểm chuẩn hóa TB toàn Back Office — T1 và T2/2026</div></div>
+        </div>
+        <div class="chart-wrap" style="height:180px"><canvas id="c-trend" role="img" aria-label="Xu hướng điểm KPI trung bình theo tháng"></canvas></div>
+      </div>
+      <div class="row2" style="margin-bottom:14px">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Top 5 nhân viên điểm cao nhất</div></div>
+          <table>
+            <thead><tr><th>#</th><th>Họ tên</th><th>Phòng</th><th>Điểm TB</th><th>Xếp loại</th></tr></thead>
+            <tbody id="co-top5"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Bottom 5 — cần theo dõi</div></div>
+          <table>
+            <thead><tr><th>Họ tên</th><th>Phòng</th><th>Điểm</th><th>Xu hướng</th><th>Xếp loại</th></tr></thead>
+            <tbody id="co-bot5"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="row-full card">
+        <div class="card-head">
+          <div><div class="card-title">Heatmap rủi ro KPI — phòng × kỳ</div><div class="card-sub">Điểm chuẩn hóa TB. Ngưỡng cảnh báo: &lt;90% đỏ, 90–97% vàng, ≥97% xanh</div></div>
+        </div>
+        <div class="hm-wrap" id="co-heatmap"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: PHÒNG BAN -->
+    <div class="page" id="page-pb">
+      <div class="filter-bar">
+        <label>Phòng ban:</label>
+        <select class="sel" id="sel-pb" onchange="renderPhong()" style="min-width:200px"></select>
+      </div>
+      <div id="pb-content"></div>
+    </div>
+
+    <!-- PAGE: CÁ NHÂN -->
+    <div class="page" id="page-cn">
+      <div class="filter-bar">
+        <label>Nhân viên:</label>
+        <select class="sel" id="sel-nv" onchange="renderCaNhan()" style="min-width:220px"></select>
+        <label style="margin-left:8px">Phòng:</label>
+        <select class="sel" id="sel-cn-pb" onchange="filterNV()" style="min-width:160px"></select>
+      </div>
+      <div id="cn-content"></div>
+    </div>
+
+    <!-- PAGE: CẢNH BÁO -->
+    <div class="page" id="page-alert">
+      <div class="row2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Danh sách cá nhân cần can thiệp ngay</div></div>
+          <div class="card-sub" style="margin-bottom:12px">Có ít nhất 1 kỳ hoặc điểm TB dưới 80% — cần can thiệp ngay trong T3/2026</div>
+          <table>
+            <thead><tr><th>#</th><th>Nhân viên</th><th>Phòng</th><th>Vị trí</th><th>T1</th><th>T2</th><th>TB</th><th>Xu hướng</th></tr></thead>
+            <tbody id="alert-table"></tbody>
+          </table>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-head"><div class="card-title">Phòng có tỷ lệ chưa đạt cao nhất</div></div>
+            <div id="alert-dept"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Nhóm vấn đề lặp lại nhiều nhất</div></div>
+            <div id="alert-issues"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row-full card">
+        <div class="card-head"><div class="card-title">Top 10 nhân viên xuất sắc — điểm cao nhất</div></div>
+        <table>
+          <thead><tr><th>#</th><th>Nhân viên</th><th>Phòng</th><th>Vị trí</th><th>T1</th><th>T2</th><th>TB</th><th>Điểm sáng</th></tr></thead>
+          <tbody id="top-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+/* ============================================================
+   DATA — dữ liệu gốc từ file xlsx
+   [phong, ten, vitri, quan_ly, thang, ket_qua, danh_gia, chua_dat, vuot]
+============================================================ */
+const API_URL = "https://script.google.com/macros/s/AKfycbwVlh0o7jAxKi5sGZ1blpHvt4WarSAAqiVUxtDQ5JtfuDqrYtOThDbEAh8U7qmN1cBd/exec";
+let RAW = [];
+let PHONGS = [];
+async function loadFromAPI() {
+  const res = await fetch(API_URL + "?t=" + Date.now());
+  const json = await res.json();
+
+  if (!json.success || !Array.isArray(json.data)) {
+    throw new Error("API không trả về dữ liệu hợp lệ");
+  }
+
+  RAW = json.data.map(row => [
+    row["Phòng"] || "",
+    row["Họ và tên"] || "",
+    row["Vị trí"] || "",
+    row["Quản lý trực tiếp"] || "",
+    Number(row["Tháng"] || 0),
+    Number(row["Kết quả thống nhất"] || 0),
+    row["Đánh giá"] || "",
+    row["Công việc chưa đạt chỉ tiêu/chưa hoàn thành"] || "",
+    row["Công việc vượt chỉ tiêu/có điểm sáng"] || ""
+  ]);
+
+  PHONGS = [...new Set(RAW.map(r => r[0]))].sort();
+}
+/* ============================================================ HELPERS */
+function avg(arr){return arr.length?arr.reduce((s,v)=>s+v,0)/arr.length:0}
+function pct(v){return (v*100).toFixed(1)+'%'}
+function scoreColor(v){return v>=1.0?'#2a6b3c':v>=0.97?'#b06a00':v>=0.90?'#c8372d':'#8b1a14'}
+function scoreBg(v){return v>=1.0?'#edf6f0':v>=0.97?'#fdf5e6':v>=0.90?'#fdf0ef':'#f7d5d3'}
+function scoreFg(v){return v>=1.0?'#2a6b3c':v>=0.97?'#b06a00':v>=0.90?'#c8372d':'#8b1a14'}
+function bdgClass(d){return d==='Vượt chỉ tiêu'?'bdg-a':d==='Đạt chỉ tiêu'?'bdg-g':'bdg-r'}
+function bdgShort(d){return d==='Vượt chỉ tiêu'?'Vượt':d==='Đạt chỉ tiêu'?'Đạt':'Chưa đạt'}
+function getData(){
+  const ky=document.getElementById('global-ky').value;
+  if(ky==='all') return RAW;
+  return RAW.filter(r=>String(r[4])===ky);
+}
+
+let chartReg = {};
+function mkChart(id,type,data,opts){
+  if(chartReg[id]){chartReg[id].destroy();}
+  const ctx=document.getElementById(id);
+  if(!ctx)return;
+  chartReg[id]=new Chart(ctx,{type,data,options:{responsive:true,maintainAspectRatio:false,...opts}});
+}
+
+/* ============================================================ NAV */
+function goPage(id, el){
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.getElementById('page-'+id).classList.add('active');
+  const titles={co:'Tổng quan công ty',pb:'Báo cáo cấp phòng ban',cn:'Báo cáo cấp cá nhân',alert:'Phân tích cảnh báo & xuất sắc'};
+  const subs={co:'Back Office — 13 phòng ban — 65 nhân sự',pb:'Drill-down theo phòng ban',cn:'Hồ sơ KPI cá nhân',alert:'Danh sách ưu tiên can thiệp & ghi nhận'};
+  document.getElementById('page-title').textContent=titles[id]||id;
+  document.getElementById('page-sub').textContent=subs[id]||'';
+  if(id==='pb'){initPB();renderPhong();}
+  if(id==='cn'){initCN();}
+  if(id==='alert'){renderAlert();}
+  if(id==='co'){renderCo();}
+}
+
+function applyGlobalFilter(){renderCo();if(document.getElementById('page-pb').classList.contains('active'))renderPhong();if(document.getElementById('page-alert').classList.contains('active'))renderAlert();}
+
+/* ============================================================ PAGE CO */
+function renderCo(){
+  const data=getData();
+  const total=data.length;
+  const cd=data.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length;
+  const vt=data.filter(r=>r[6]==='Vượt chỉ tiêu').length;
+  const dt=data.filter(r=>r[6]==='Đạt chỉ tiêu').length;
+  const avgScore=avg(data.map(r=>r[5]));
+  const names=[...new Set(data.map(r=>r[1]))].length;
+  const phongCount=[...new Set(data.map(r=>r[0]))].length;
+
+  // Count people with any month or avg below 80%
+  const under80=[...new Set(RAW.map(r=>r[1]))].filter(n=>{
+    const nr=RAW.filter(r=>r[1]===n);
+    return avg(nr.map(r=>r[5]))<0.80||nr.some(r=>r[5]<0.80);
+  }).length;
+  document.getElementById('nb-alert').textContent=under80;
+
+  document.getElementById('co-kv').innerHTML=`
+    <div class="kv kv-b"><div class="kv-label">Nhân sự đánh giá</div><div class="kv-val">${names}</div><div class="kv-sub">${phongCount} phòng ban</div></div>
+    <div class="kv"><div class="kv-label">Tổng lượt đánh giá</div><div class="kv-val">${total}</div><div class="kv-sub">trong kỳ đã chọn</div></div>
+    <div class="kv kv-r"><div class="kv-label">Chưa đạt KPI</div><div class="kv-val">${Math.round(cd/total*100)}%</div><div class="kv-sub">${cd}/${total} lượt đánh giá</div></div>
+    <div class="kv kv-g"><div class="kv-label">Đạt & Vượt</div><div class="kv-val">${dt+vt}</div><div class="kv-sub">Đạt ${dt} / Vượt ${vt}</div></div>
+    <div class="kv"><div class="kv-label">Điểm TB chuẩn hóa</div><div class="kv-val" style="color:${scoreColor(avgScore)}">${(avgScore*100).toFixed(1)}%</div><div class="kv-sub">mục tiêu ≥ 100%</div></div>`;
+
+  // Signals
+  const phongRisk = PHONGS.map(p=>{
+    const rows=data.filter(r=>r[0]===p);
+    if(!rows.length)return null;
+    return {p, avg:avg(rows.map(r=>r[5])), cd:rows.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length, total:rows.length};
+  }).filter(Boolean);
+  const danger=phongRisk.filter(x=>x.avg<0.90).map(x=>x.p);
+  const warn=phongRisk.filter(x=>x.avg>=0.90&&x.avg<0.97).map(x=>x.p);
+  const good=phongRisk.filter(x=>x.avg>=1.0).map(x=>x.p);
+
+  document.getElementById('co-signals').innerHTML=`
+    <div class="signal signal-r">
+      <div class="signal-tag">Cảnh báo khẩn</div>
+      <div class="signal-title">${danger.length} phòng dưới ngưỡng 90%</div>
+      <div class="signal-body">${danger.length?danger.join(', '):'Không có phòng nào'} — cần can thiệp trong T3/2026</div>
+    </div>
+    <div class="signal signal-a">
+      <div class="signal-tag">Theo dõi sát</div>
+      <div class="signal-title">${warn.length} phòng 90–97%</div>
+      <div class="signal-body">${warn.length?warn.join(', '):'Không có'} — tỷ lệ chưa đạt cao, cần hỗ trợ quy trình</div>
+    </div>
+    <div class="signal signal-g">
+      <div class="signal-tag">Hiệu suất tốt</div>
+      <div class="signal-title">${good.length} phòng đạt/vượt 100%</div>
+      <div class="signal-body">${good.length?good.join(', '):'Không có'} — duy trì và nhân rộng mô hình làm việc</div>
+    </div>`;
+
+  // Rank chart
+  const sorted=phongRisk.sort((a,b)=>a.avg-b.avg);
+  const rColors=sorted.map(x=>x.avg>=0.97?'#2a6b3c':x.avg>=0.90?'#b06a00':'#c8372d');
+  mkChart('c-rank','bar',{
+    labels:sorted.map(x=>x.p),
+    datasets:[{data:sorted.map(x=>parseFloat((x.avg*100).toFixed(1))),backgroundColor:rColors,borderRadius:4}]
+  },{
+    indexAxis:'y',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(1)+'%'}}},
+    scales:{x:{min:55,max:110,ticks:{font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},y:{ticks:{font:{size:11}},grid:{display:false}}}
+  });
+
+  // Donut
+  mkChart('c-donut','doughnut',{
+    labels:['Chưa đạt','Đạt','Vượt'],
+    datasets:[{data:[cd,dt,vt],backgroundColor:['#c8372d','#2a6b3c','#b06a00'],borderWidth:0}]
+  },{
+    cutout:'65%',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} (${Math.round(c.raw/total*100)}%)`}}}
+  });
+  document.getElementById('donut-leg').innerHTML=`
+    <span><span class="dot" style="background:#c8372d"></span>Chưa đạt ${cd} (${Math.round(cd/total*100)}%)</span>
+    <span><span class="dot" style="background:#2a6b3c"></span>Đạt ${dt}</span>
+    <span><span class="dot" style="background:#b06a00"></span>Vượt ${vt}</span>`;
+
+  // Compare T1 vs T2
+  const d1=RAW.filter(r=>r[4]===1), d2=RAW.filter(r=>r[4]===2);
+  const cd1=d1.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length;
+  const cd2=d2.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length;
+  const dt1=d1.filter(r=>r[6]==='Đạt chỉ tiêu').length, dt2=d2.filter(r=>r[6]==='Đạt chỉ tiêu').length;
+  const vt1=d1.filter(r=>r[6]==='Vượt chỉ tiêu').length, vt2=d2.filter(r=>r[6]==='Vượt chỉ tiêu').length;
+  const a1=(avg(d1.map(r=>r[5]))*100).toFixed(1), a2=(avg(d2.map(r=>r[5]))*100).toFixed(1);
+  function delta(a,b){const d=b-a;return `<span class="${d>0?'trend-up':d<0?'trend-dn':'trend-eq'}">${d>0?'+':''}${(typeof d==='number'?d.toFixed(1):d)}</span>`;}
+  document.getElementById('co-compare').innerHTML=`
+    <tr><td>Chưa đạt</td><td>${cd1} (${Math.round(cd1/d1.length*100)}%)</td><td>${cd2} (${Math.round(cd2/d2.length*100)}%)</td><td>${delta(cd1,cd2)}</td></tr>
+    <tr><td>Đạt</td><td>${dt1}</td><td>${dt2}</td><td>${delta(dt1,dt2)}</td></tr>
+    <tr><td>Vượt</td><td>${vt1}</td><td>${vt2}</td><td>${delta(vt1,vt2)}</td></tr>
+    <tr><td>Điểm TB</td><td>${a1}%</td><td>${a2}%</td><td>${delta(parseFloat(a1),parseFloat(a2))}</td></tr>`;
+
+  // Heatmap
+  let hm='<table class="hm-table"><thead><tr><th>Phòng ban</th><th>Tháng 1</th><th>Tháng 2</th><th>Xu hướng</th><th>Tỷ lệ chưa đạt</th></tr></thead><tbody>';
+  PHONGS.forEach(p=>{
+    const r1=RAW.filter(r=>r[0]===p&&r[4]===1);
+    const r2=RAW.filter(r=>r[0]===p&&r[4]===2);
+    if(!r1.length&&!r2.length)return;
+    const a1=r1.length?avg(r1.map(r=>r[5])):null;
+    const a2=r2.length?avg(r2.map(r=>r[5])):null;
+    const trend=a1&&a2?(a2>a1?'▲ Cải thiện':a2<a1?'▼ Giảm':'— Ổn định'):'-';
+    const trendClr=a1&&a2?(a2>a1?'#2a6b3c':a2<a1?'#c8372d':'#9a9690'):'#9a9690';
+    const allRows=RAW.filter(r=>r[0]===p);
+    const cdPct=Math.round(allRows.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length/allRows.length*100);
+    hm+=`<tr>
+      <td>${p}</td>
+      <td>${a1?`<span class="hm-cell" style="background:${scoreBg(a1)};color:${scoreFg(a1)}">${(a1*100).toFixed(1)}%</span>`:'—'}</td>
+      <td>${a2?`<span class="hm-cell" style="background:${scoreBg(a2)};color:${scoreFg(a2)}">${(a2*100).toFixed(1)}%</span>`:'—'}</td>
+      <td style="color:${trendClr};font-weight:500;font-size:12px">${trend}</td>
+      <td><div class="score-bar-wrap"><div class="score-bar"><div class="score-bar-fill" style="width:${cdPct}%;background:${cdPct>=50?'#c8372d':cdPct>=30?'#b06a00':'#2a6b3c'}"></div></div><span style="font-size:11px;font-weight:600;color:${cdPct>=50?'#c8372d':cdPct>=30?'#b06a00':'#2a6b3c'}">${cdPct}%</span></div></td>
+    </tr>`;
+  });
+  hm+='</tbody></table>';
+  document.getElementById('co-heatmap').innerHTML=hm;
+
+  // Trend line chart T1 vs T2
+  const tAvg1=avg(RAW.filter(r=>r[4]===1).map(r=>r[5]))*100;
+  const tAvg2=avg(RAW.filter(r=>r[4]===2).map(r=>r[5]))*100;
+  mkChart('c-trend','line',{
+    labels:['T1/2026','T2/2026'],
+    datasets:[{
+      label:'Điểm TB',
+      data:[parseFloat(tAvg1.toFixed(2)),parseFloat(tAvg2.toFixed(2))],
+      borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',
+      fill:true,tension:0.4,pointRadius:6,pointBackgroundColor:'#378ADD',
+      pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5
+    }]
+  },{
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(2)+'%'}}},
+    scales:{
+      x:{ticks:{font:{size:12}},grid:{display:false}},
+      y:{min:90,max:100,ticks:{font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}}
+    }
+  });
+
+  // Top5 / Bottom5 — dựa trên điểm TB cá nhân toàn bộ RAW
+  const allNames=[...new Set(RAW.map(r=>r[1]))];
+  const personStats=allNames.map(n=>{
+    const nr=RAW.filter(r=>r[1]===n);
+    const s1=nr.find(r=>r[4]===1), s2=nr.find(r=>r[4]===2);
+    const avgP=avg(nr.map(r=>r[5]));
+    const trend=s1&&s2?(s2[5]>s1[5]?'▲':s2[5]<s1[5]?'▼':'—'):'-';
+    const tDelta=s1&&s2?((s2[5]-s1[5])*100).toFixed(1):null;
+    const tClr=s1&&s2?(s2[5]>s1[5]?'#2a6b3c':s2[5]<s1[5]?'#c8372d':'#9a9690'):'#9a9690';
+    return {n,phong:nr[0][0],avg:avgP,trend,tDelta,tClr};
+  });
+  const sorted5=[...personStats].sort((a,b)=>b.avg-a.avg);
+  const top5=sorted5.slice(0,5);
+  const bot5=[...personStats].sort((a,b)=>a.avg-b.avg).slice(0,5);
+
+  function rankLabel(v){
+    if(v>=1.02)return '<span class="bdg bdg-a">Xuất sắc</span>';
+    if(v>=1.0)return '<span class="bdg bdg-g">Tốt</span>';
+    if(v>=0.97)return '<span class="bdg" style="background:#eef4fc;color:#1a4d8c;border:1px solid #a8c8f0">Đạt</span>';
+    if(v>=0.90)return '<span class="bdg bdg-a">Khá</span>';
+    return '<span class="bdg bdg-r">Cần CT</span>';
+  }
+  const rankNums=['🥇','🥈','🥉','4','5'];
+  document.getElementById('co-top5').innerHTML=top5.map((x,i)=>`
+    <tr>
+      <td style="font-weight:700;font-size:13px;text-align:center">${rankNums[i]}</td>
+      <td style="font-weight:600">${x.n}</td>
+      <td style="color:var(--text3)">${x.phong}</td>
+      <td style="color:${scoreColor(x.avg)};font-weight:700">${(x.avg*100).toFixed(1)}%</td>
+      <td>${rankLabel(x.avg)}</td>
+    </tr>`).join('');
+
+  document.getElementById('co-bot5').innerHTML=bot5.map(x=>`
+    <tr>
+      <td style="font-weight:600">${x.n}</td>
+      <td style="color:var(--text3)">${x.phong}</td>
+      <td style="color:${scoreColor(x.avg)};font-weight:700">${(x.avg*100).toFixed(1)}%</td>
+      <td style="color:${x.tClr};font-weight:600">${x.trend}${x.tDelta?' '+Math.abs(parseFloat(x.tDelta)):''}</td>
+      <td>${rankLabel(x.avg)}</td>
+    </tr>`).join('');
+}
+
+/* ============================================================ PAGE PB */
+function initPB(){
+  const sel=document.getElementById('sel-pb');
+  if(sel.options.length>1)return;
+  PHONGS.forEach(p=>{
+    const o=document.createElement('option');
+    o.value=p; o.textContent=p;
+    sel.appendChild(o);
+  });
+  // badge count
+  const cdByPhong={};
+  PHONGS.forEach(p=>{
+    cdByPhong[p]=RAW.filter(r=>r[0]===p&&r[6]==='Chưa đạt chỉ tiêu').length;
+  });
+  const maxCD=PHONGS.reduce((mx,p)=>Math.max(mx,cdByPhong[p]),0);
+  document.getElementById('nb-pb').textContent=maxCD;
+}
+
+function renderPhong(){
+  const p=document.getElementById('sel-pb').value;
+  if(!p){return;}
+  const ky=document.getElementById('global-ky').value;
+  let rows=RAW.filter(r=>r[0]===p);
+  if(ky!=='all') rows=rows.filter(r=>String(r[4])===ky);
+  if(!rows.length){document.getElementById('pb-content').innerHTML='<p style="color:var(--text3);padding:20px">Không có dữ liệu cho kỳ này.</p>';return;}
+
+  const names=[...new Set(rows.map(r=>r[1]))];
+  const total=rows.length;
+  const cd=rows.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length;
+  const vt=rows.filter(r=>r[6]==='Vượt chỉ tiêu').length;
+  const dt=rows.filter(r=>r[6]==='Đạt chỉ tiêu').length;
+  const avgS=avg(rows.map(r=>r[5]));
+
+  document.getElementById('pb-content').innerHTML=`
+  <div class="kv-grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kv kv-b"><div class="kv-label">Nhân sự phòng</div><div class="kv-val">${names.length}</div><div class="kv-sub">${total} lượt đánh giá</div></div>
+    <div class="kv ${cd/total>=0.5?'kv-r':'kv-a'}"><div class="kv-label">Tỷ lệ chưa đạt</div><div class="kv-val">${Math.round(cd/total*100)}%</div><div class="kv-sub">${cd}/${total} lượt</div></div>
+    <div class="kv kv-g"><div class="kv-label">Đạt / Vượt</div><div class="kv-val">${dt} / ${vt}</div><div class="kv-sub">lượt đánh giá</div></div>
+    <div class="kv"><div class="kv-label">Điểm TB phòng</div><div class="kv-val" style="color:${scoreColor(avgS)}">${(avgS*100).toFixed(1)}%</div><div class="kv-sub">chuẩn hóa</div></div>
+  </div>
+  <div class="row2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Điểm từng nhân viên theo kỳ</div></div>
+      <div class="chart-wrap" style="height:${Math.max(220,names.length*42+60)}px"><canvas id="pb-bar" role="img" aria-label="Điểm nhân viên theo phòng"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Danh sách ưu tiên theo dõi</div></div>
+      <div class="tbl-wrap scroll-list">
+        <table>
+          <thead><tr><th>Nhân viên</th><th>Vị trí</th><th>T</th><th>Điểm</th><th>Kết quả</th></tr></thead>
+          <tbody>${rows.sort((a,b)=>a[5]-b[5]).map(r=>`
+            <tr>
+              <td style="font-weight:500">${r[1]}</td>
+              <td style="color:var(--text3)">${r[2]}</td>
+              <td>T${r[4]}</td>
+              <td style="color:${scoreColor(r[5])};font-weight:700">${(r[5]*100).toFixed(1)}%</td>
+              <td><span class="bdg ${bdgClass(r[6])}">${bdgShort(r[6])}</span></td>
+            </tr>
+          `).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title">Ghi nhận công việc chưa đạt & điểm sáng</div></div>
+    <table>
+      <thead><tr><th>Nhân viên</th><th>Tháng</th><th>Công việc chưa đạt / nguyên nhân</th><th>Điểm sáng / vượt</th></tr></thead>
+      <tbody>${rows.filter(r=>r[7]||r[8]).map(r=>`
+        <tr>
+          <td style="font-weight:500;white-space:nowrap">${r[1]}</td>
+          <td>T${r[4]}</td>
+          <td style="color:var(--text2);font-size:11px;line-height:1.5">${r[7]||'—'}</td>
+          <td style="color:#2a6b3c;font-size:11px;line-height:1.5">${r[8]||'—'}</td>
+        </tr>
+      `).join('')}</tbody>
+    </table>
+  </div>`;
+
+  // Build bar chart
+  const byName={};
+  names.forEach(n=>{
+    const r1=rows.find(r=>r[1]===n&&r[4]===1);
+    const r2=rows.find(r=>r[1]===n&&r[4]===2);
+    byName[n]={t1:r1?parseFloat((r1[5]*100).toFixed(1)):null, t2:r2?parseFloat((r2[5]*100).toFixed(1)):null};
+  });
+  const sorted=[...names].sort((a,b)=>((byName[a].t1||0)+(byName[a].t2||0))-((byName[b].t1||0)+(byName[b].t2||0)));
+  setTimeout(()=>{
+    const ds=[];
+    if(ky==='all'||ky==='1') ds.push({label:'T1/2026',data:sorted.map(n=>byName[n].t1),backgroundColor:'#378ADD',borderRadius:3});
+    if(ky==='all'||ky==='2') ds.push({label:'T2/2026',data:sorted.map(n=>byName[n].t2),backgroundColor:'#185FA5',borderRadius:3});
+    mkChart('pb-bar','bar',{labels:sorted,datasets:ds},{
+      indexAxis:'y',
+      plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:10}}},
+      scales:{x:{min:55,max:110,ticks:{font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},y:{ticks:{font:{size:11}},grid:{display:false}}}
+    });
+  },50);
+}
+
+/* ============================================================ PAGE CN */
+function initCN(){
+  const selPB=document.getElementById('sel-cn-pb');
+  const selNV=document.getElementById('sel-nv');
+  if(selPB.options.length===0){
+    const all=document.createElement('option');all.value='';all.textContent='Tất cả phòng';
+    selPB.appendChild(all);
+    PHONGS.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;selPB.appendChild(o);});
+  }
+  filterNV();
+}
+
+function filterNV(){
+  const pb=document.getElementById('sel-cn-pb').value;
+  const sel=document.getElementById('sel-nv');
+  const cur=sel.value;
+  sel.innerHTML='';
+  const names=[...new Set(RAW.filter(r=>!pb||r[0]===pb).map(r=>r[1]))].sort();
+  names.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  if(cur&&names.includes(cur))sel.value=cur;
+  renderCaNhan();
+}
+
+function renderCaNhan(){
+  const name=document.getElementById('sel-nv').value;
+  const rows=RAW.filter(r=>r[1]===name);
+  if(!rows.length)return;
+  const phong=rows[0][0], vitri=rows[0][2];
+  const r1=rows.find(r=>r[4]===1), r2=rows.find(r=>r[4]===2);
+  const s1=r1?r1[5]:null, s2=r2?r2[5]:null;
+  const avgS=avg(rows.map(r=>r[5]));
+  const trendClr=s1&&s2?(s2>s1?'#2a6b3c':s2<s1?'#c8372d':'#9a9690'):'#9a9690';
+  const trendTxt=s1&&s2?(s2>s1?'Cải thiện':s2<s1?'Giảm':'Ổn định'):'—';
+  const delta=s1&&s2?Math.abs((s2-s1)*100).toFixed(1)+'%':'';
+
+  const phongRows=RAW.filter(r=>r[0]===phong);
+  const phongAvg=avg(phongRows.map(r=>r[5]));
+  const vs=((avgS-phongAvg)*100).toFixed(1);
+  const vsClr=parseFloat(vs)>=0?'#2a6b3c':'#c8372d';
+
+  const initials=name.split(' ').filter(Boolean).slice(-2).map(w=>w[0]).join('');
+
+  document.getElementById('cn-content').innerHTML=`
+  <div class="person-header">
+    <div class="avatar">${initials}</div>
+    <div>
+      <div class="person-name">${name}</div>
+      <div class="person-sub">${vitri} · ${phong}</div>
+    </div>
+    <div class="person-score-big">
+      <div class="val" style="color:${scoreColor(avgS)}">${(avgS*100).toFixed(1)}%</div>
+      <div class="label">điểm TB 2 kỳ</div>
+    </div>
+  </div>
+  <div class="kv-grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kv ${s1&&s1<0.97?'kv-r':'kv-g'}"><div class="kv-label">Điểm T1/2026</div><div class="kv-val" style="color:${s1?scoreColor(s1):'var(--text3)'}">${s1?(s1*100).toFixed(1)+'%':'—'}</div><div class="kv-sub">${r1?bdgShort(r1[6]):'—'}</div></div>
+    <div class="kv ${s2&&s2<0.97?'kv-r':'kv-g'}"><div class="kv-label">Điểm T2/2026</div><div class="kv-val" style="color:${s2?scoreColor(s2):'var(--text3)'}">${s2?(s2*100).toFixed(1)+'%':'—'}</div><div class="kv-sub">${r2?bdgShort(r2[6]):'—'}</div></div>
+    <div class="kv"><div class="kv-label">Xu hướng</div><div class="kv-val" style="font-size:16px;color:${trendClr}">${trendTxt}</div><div class="kv-sub">${delta?delta+' so T1':''}</div></div>
+    <div class="kv"><div class="kv-label">So với TB phòng</div><div class="kv-val" style="font-size:16px;color:${vsClr}">${parseFloat(vs)>=0?'+':''}${vs}%</div><div class="kv-sub">TB phòng: ${(phongAvg*100).toFixed(1)}%</div></div>
+  </div>
+  <div class="row2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Biểu đồ so sánh — cá nhân vs phòng</div></div>
+      <div class="chart-wrap" style="height:220px"><canvas id="cn-chart" role="img" aria-label="So sánh điểm cá nhân với phòng"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Ghi nhận từng kỳ</div></div>
+      ${rows.map(r=>`
+        <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-size:13px;font-weight:600">Tháng ${r[4]}/2026</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:14px;font-weight:700;color:${scoreColor(r[5])}">${(r[5]*100).toFixed(1)}%</span>
+              <span class="bdg ${bdgClass(r[6])}">${bdgShort(r[6])}</span>
+            </div>
+          </div>
+          ${r[7]?`<div class="note-box"><div class="note-label">Chưa đạt / Nguyên nhân</div><div class="note-text">${r[7]}</div></div>`:''}
+          ${r[8]?`<div class="note-box" style="margin-top:6px;border-color:var(--green-border);background:var(--green-bg)"><div class="note-label" style="color:var(--green)">Điểm sáng / Vượt</div><div class="note-text">${r[8]}</div></div>`:''}
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  setTimeout(()=>{
+    const phongT1=avg(RAW.filter(r=>r[0]===phong&&r[4]===1).map(r=>r[5]))*100;
+    const phongT2=avg(RAW.filter(r=>r[0]===phong&&r[4]===2).map(r=>r[5]))*100;
+    mkChart('cn-chart','bar',{
+      labels:['Tháng 1/2026','Tháng 2/2026'],
+      datasets:[
+        {label:'Cá nhân',data:[s1?parseFloat((s1*100).toFixed(1)):null,s2?parseFloat((s2*100).toFixed(1)):null],backgroundColor:'#1a4d8c',borderRadius:4},
+        {label:'TB phòng',data:[parseFloat(phongT1.toFixed(1)),parseFloat(phongT2.toFixed(1))],backgroundColor:'#d4d0c8',borderRadius:4}
+      ]
+    },{
+      plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:10}}},
+      scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{min:55,max:110,ticks:{font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}}}
+    });
+  },50);
+}
+
+/* ============================================================ PAGE ALERT */
+function renderAlert(){
+  const data=getData();
+
+  // Under 80%: bất kỳ tháng nào hoặc điểm TB < 80%
+  const alertNames=[...new Set(RAW.map(r=>r[1]))].filter(n=>{
+    const nr=RAW.filter(r=>r[1]===n);
+    const avgN=avg(nr.map(r=>r[5]));
+    const anyBelow=nr.some(r=>r[5]<0.80);
+    return avgN<0.80||anyBelow;
+  });
+  // Get all rows for each underperformer
+  const alertRows=alertNames.map(n=>{
+    const nr=RAW.filter(r=>r[1]===n);
+    const s1=nr.find(r=>r[4]===1), s2=nr.find(r=>r[4]===2);
+    const avg2=avg(nr.map(r=>r[5]));
+    return {n,phong:nr[0][0],vitri:nr[0][2],s1:s1?s1[5]:null,s2:s2?s2[5]:null,avg:avg2};
+  }).sort((a,b)=>a.avg-b.avg);
+
+  document.getElementById('alert-table').innerHTML=alertRows.map((x,i)=>`
+    <tr>
+      <td style="color:var(--text3);font-weight:600">${i+1}</td>
+      <td style="font-weight:600">${x.n}</td>
+      <td>${x.phong}</td>
+      <td style="color:var(--text3)">${x.vitri}</td>
+      <td style="color:${x.s1?scoreColor(x.s1):'var(--text3)'};font-weight:600">${x.s1?(x.s1*100).toFixed(1)+'%':'—'}</td>
+      <td style="color:${x.s2?scoreColor(x.s2):'var(--text3)'};font-weight:600">${x.s2?(x.s2*100).toFixed(1)+'%':'—'}</td>
+      <td style="color:${scoreColor(x.avg)};font-weight:700">${(x.avg*100).toFixed(1)}%</td>
+      <td>${x.s1&&x.s2?`<span style="color:${x.s2>x.s1?'#2a6b3c':x.s2<x.s1?'#c8372d':'#9a9690'};font-weight:600">${x.s2>x.s1?'▲ CThiện':x.s2<x.s1?'▼ Giảm':'— Ổn'}</span>`:'—'}</td>
+    </tr>
+  `).join('');
+
+  // Dept analysis
+  const deptCD=PHONGS.map(p=>{
+    const rows=data.filter(r=>r[0]===p);
+    if(!rows.length)return null;
+    const cd=rows.filter(r=>r[6]==='Chưa đạt chỉ tiêu').length;
+    return {p, pct:Math.round(cd/rows.length*100), cd, total:rows.length};
+  }).filter(Boolean).sort((a,b)=>b.pct-a.pct);
+
+  document.getElementById('alert-dept').innerHTML=deptCD.map(x=>`
+    <div class="rank-item">
+      <div class="rank-info">
+        <div class="rank-name">${x.p}</div>
+        <div class="rank-dept">${x.cd}/${x.total} lượt chưa đạt</div>
+      </div>
+      <div>
+        <div class="score-bar-wrap" style="width:120px">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${x.pct}%;background:${x.pct>=70?'#c8372d':x.pct>=40?'#b06a00':'#2a6b3c'}"></div></div>
+          <span style="font-size:12px;font-weight:700;color:${x.pct>=70?'#c8372d':x.pct>=40?'#b06a00':'#2a6b3c'}">${x.pct}%</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // Issues
+  const issues=[
+    {tag:'AI/Chuyển đổi số',n:RAW.filter(r=>r[7]&&(r[7].includes('AI')||r[7].includes('chuyển đổi'))).length},
+    {tag:'Sai sót/chậm tiến độ',n:RAW.filter(r=>r[7]&&(r[7].includes('sai sót')||r[7].includes('chậm'))).length},
+    {tag:'Tác phong/thái độ',n:RAW.filter(r=>r[7]&&(r[7].includes('tác phong')||r[7].includes('thái độ'))).length},
+    {tag:'OKR chưa hoàn thành',n:RAW.filter(r=>r[7]&&r[7].includes('OKR')).length},
+    {tag:'Phụ thuộc bên ngoài',n:RAW.filter(r=>r[7]&&(r[7].includes('Công nghệ')||r[7].includes('Deloitte')||r[7].includes('bên ngoài'))).length},
+    {tag:'Sáng kiến cải tiến',n:RAW.filter(r=>r[7]&&r[7].includes('sáng kiến')).length},
+  ].sort((a,b)=>b.n-a.n);
+
+  document.getElementById('alert-issues').innerHTML=issues.map(x=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:12px">${x.tag}</span>
+      <span style="font-size:13px;font-weight:700;color:${x.n>=10?'#c8372d':x.n>=5?'#b06a00':'#5a5650'}">${x.n} lần</span>
+    </div>
+  `).join('');
+
+  // Top performers
+  const topNames=[...new Set(RAW.map(r=>r[1]))];
+  const topData=topNames.map(n=>{
+    const nr=RAW.filter(r=>r[1]===n);
+    const s1=nr.find(r=>r[4]===1), s2=nr.find(r=>r[4]===2);
+    const avgS=avg(nr.map(r=>r[5]));
+    const vuot=nr.filter(r=>r[6]==='Vượt chỉ tiêu').map(r=>r[8]).filter(Boolean).join('; ');
+    return {n,phong:nr[0][0],vitri:nr[0][2],s1:s1?s1[5]:null,s2:s2?s2[5]:null,avg:avgS,vuot};
+  }).sort((a,b)=>b.avg-a.avg).slice(0,10);
+
+  document.getElementById('top-table').innerHTML=topData.map((x,i)=>`
+    <tr>
+      <td style="color:var(--text3);font-weight:600">${i+1}</td>
+      <td style="font-weight:600">${x.n}</td>
+      <td>${x.phong}</td>
+      <td style="color:var(--text3)">${x.vitri}</td>
+      <td style="color:${x.s1?scoreColor(x.s1):'var(--text3)'};font-weight:600">${x.s1?(x.s1*100).toFixed(1)+'%':'—'}</td>
+      <td style="color:${x.s2?scoreColor(x.s2):'var(--text3)'};font-weight:600">${x.s2?(x.s2*100).toFixed(1)+'%':'—'}</td>
+      <td style="color:${scoreColor(x.avg)};font-weight:700">${(x.avg*100).toFixed(1)}%</td>
+      <td style="font-size:11px;color:#2a6b3c;line-height:1.4">${x.vuot||'—'}</td>
+    </tr>
+  `).join('');
+}
+
+/* ============================================================ INIT */
+async function initDashboard() {
+  try {
+    await loadFromAPI();
+    renderCo();
+  } catch (error) {
+    console.error(error);
+    alert("Lỗi tải dữ liệu: " + error.message);
+  }
+}
+
+initDashboard();
+</script>
+</body>
+</html>
