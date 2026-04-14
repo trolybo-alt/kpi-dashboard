@@ -261,14 +261,25 @@ hr.div { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
     </div>
   </div>
 
-  <div class="nav-group">
-    <div class="nav-label">Phân tích</div>
-    <div class="nav-item" onclick="goPage('alert',this)">
-      <svg class="icon" viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 4h4l-3 2.5 1 4L8 10l-3.5 2.5 1-4L2.5 6h4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
-      Danh sách cảnh báo
-      <span class="nav-badge" id="nb-alert">—</span>
-    </div>
+<div class="nav-group">
+  <div class="nav-label">Phân tích</div>
+
+  <div class="nav-item" onclick="goPage('alert',this)">
+    <svg class="icon" viewBox="0 0 16 16" fill="none">
+      <path d="M8 2l1.5 4h4l-3 2.5 1 4L8 10l-3.5 2.5 1-4L2.5 6h4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+    </svg>
+    Danh sách cảnh báo
+    <span class="nav-badge" id="nb-alert">—</span>
   </div>
+
+  <div class="nav-item" onclick="goPage('rank',this)">
+    <svg class="icon" viewBox="0 0 16 16" fill="none">
+      <path d="M3 13h10M4 11l2.2-3 2 1.5L11.5 5 13 6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Xếp hạng
+  </div>
+</div>
+
 
   <div class="sidebar-footer">Dữ liệu: Tổng hợp KPI T1–T2/2026</div>
 </nav>
@@ -402,7 +413,37 @@ hr.div { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
       </div>
     </div>
 
-  </div><!-- /content -->
+<!-- PAGE: XẾP HẠNG -->
+<div class="page" id="page-rank">
+  <div class="row-full card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Xếp hạng nhân sự</div>
+        <div class="card-sub">Tự động xếp theo điểm KPI bình quân từ cao xuống thấp</div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Xếp hạng</th>
+            <th>Nhân sự</th>
+            <th>Mã nhân viên</th>
+            <th>Phòng ban</th>
+            <th>Vị trí</th>
+            <th>Điểm KPI bình quân</th>
+            <th>Điểm kỳ gần nhất</th>
+            <th>Xếp loại gần nhất</th>
+            <th>Cờ cảnh báo</th>
+          </tr>
+        </thead>
+        <tbody id="rank-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>  
+</div><!-- /content -->
 </div><!-- /main -->
 </div><!-- /shell -->
 
@@ -413,6 +454,7 @@ hr.div { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 ============================================================ */
 const API_URL = "https://script.google.com/macros/s/AKfycbwVlh0o7jAxKi5sGZ1blpHvt4WarSAAqiVUxtDQ5JtfuDqrYtOThDbEAh8U7qmN1cBd/exec";
 let RAW = [];
+let RAW_OBJ = [];
 let PHONGS = [];
 async function loadFromAPI() {
   const res = await fetch(API_URL + "?t=" + Date.now());
@@ -421,7 +463,7 @@ async function loadFromAPI() {
   if (!json.success || !Array.isArray(json.data)) {
     throw new Error("API không trả về dữ liệu hợp lệ");
   }
-
+RAW_OBJ = json.data;
   RAW = json.data.map(row => [
     row["Phòng"] || "",
     row["Họ và tên"] || "",
@@ -464,19 +506,130 @@ function goPage(id, el){
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   if(el) el.classList.add('active');
   document.getElementById('page-'+id).classList.add('active');
-  const titles={co:'Tổng quan công ty',pb:'Báo cáo cấp phòng ban',cn:'Báo cáo cấp cá nhân',alert:'Phân tích cảnh báo & xuất sắc'};
-  const subs={co:'Back Office — 13 phòng ban — 65 nhân sự',pb:'Drill-down theo phòng ban',cn:'Hồ sơ KPI cá nhân',alert:'Danh sách ưu tiên can thiệp & ghi nhận'};
+
+  const titles = {
+    co:'Tổng quan công ty',
+    pb:'Báo cáo cấp phòng ban',
+    cn:'Báo cáo cấp cá nhân',
+    alert:'Phân tích cảnh báo & xuất sắc',
+    rank:'Xếp hạng nhân sự'
+  };
+
+  const subs = {
+    co:'Back Office — 13 phòng ban — 65 nhân sự',
+    pb:'Drill-down theo phòng ban',
+    cn:'Hồ sơ KPI cá nhân',
+    alert:'Danh sách ưu tiên can thiệp & ghi nhận',
+    rank:'Bảng xếp hạng theo điểm KPI bình quân'
+  };
+
   document.getElementById('page-title').textContent=titles[id]||id;
   document.getElementById('page-sub').textContent=subs[id]||'';
+
   if(id==='pb'){initPB();renderPhong();}
   if(id==='cn'){initCN();}
   if(id==='alert'){renderAlert();}
+  if(id==='rank'){renderRanking();}
   if(id==='co'){renderCo();}
 }
 
-function applyGlobalFilter(){renderCo();if(document.getElementById('page-pb').classList.contains('active'))renderPhong();if(document.getElementById('page-alert').classList.contains('active'))renderAlert();}
+function applyGlobalFilter(){
+  renderCo();
+  if(document.getElementById('page-pb').classList.contains('active')) renderPhong();
+  if(document.getElementById('page-alert').classList.contains('active')) renderAlert();
+  if(document.getElementById('page-rank').classList.contains('active')) renderRanking();
+}
 
 /* ============================================================ PAGE CO */
+function renderRanking(){
+  const ky = document.getElementById('global-ky').value;
+  const rows = [...RAW_OBJ];
+
+  const grouped = {};
+  rows.forEach(row => {
+    const name = row["Họ và tên"] || "";
+    if (!name) return;
+
+    if (!grouped[name]) {
+      grouped[name] = {
+        name,
+        code: row["Mã nhân viên"] || "",
+        phong: row["Phòng"] || "",
+        vitri: row["Vị trí"] || "",
+        items: []
+      };
+    }
+
+    grouped[name].items.push({
+      thang: Number(row["Tháng"] || 0),
+      score: Number(row["Kết quả thống nhất"] || 0),
+      danhGia: row["Đánh giá"] || ""
+    });
+  });
+
+  const rankingData = Object.values(grouped).map(person => {
+    let items = person.items;
+
+    if (ky !== 'all') {
+      items = items.filter(x => String(x.thang) === ky);
+    }
+
+    if (!items.length) return null;
+
+    const avgScore = items.reduce((s, x) => s + x.score, 0) / items.length;
+    const latest = [...items].sort((a,b) => b.thang - a.thang)[0];
+
+    let flag = '';
+    if (avgScore < 0.9) flag = 'Cảnh báo';
+    else if (avgScore < 0.97) flag = 'Theo dõi';
+
+    return {
+      name: person.name,
+      code: person.code,
+      phong: person.phong,
+      vitri: person.vitri,
+      avgScore,
+      latestScore: latest ? latest.score : 0,
+      latestLabel: latest ? latest.danhGia : '',
+      flag
+    };
+  }).filter(Boolean).sort((a,b) => b.avgScore - a.avgScore);
+
+  function scoreCell(v){
+    let bg = '#e9f5e9';
+    if (v < 0.9) bg = '#f7d5d3';
+    else if (v < 0.97) bg = '#fdf5e6';
+    else if (v < 1.0) bg = '#eef4fc';
+
+    return `<td style="background:${bg};font-weight:700;color:${scoreColor(v)}">${(v*100).toFixed(1)}%</td>`;
+  }
+
+  function labelCell(label){
+    if(label === 'Vượt chỉ tiêu') return '<td><span class="bdg bdg-a">Vượt chỉ tiêu</span></td>';
+    if(label === 'Đạt chỉ tiêu') return '<td><span class="bdg bdg-g">Đạt chỉ tiêu</span></td>';
+    return '<td><span class="bdg bdg-r">Chưa đạt chỉ tiêu</span></td>';
+  }
+
+  function flagCell(flag){
+    if(flag === 'Cảnh báo') return '<td style="color:#c8372d;font-weight:700">Cảnh báo</td>';
+    if(flag === 'Theo dõi') return '<td style="color:#b06a00;font-weight:700">Theo dõi</td>';
+    return '<td></td>';
+  }
+
+  document.getElementById('rank-table').innerHTML = rankingData.map((x,i) => `
+    <tr>
+      <td style="font-weight:700">${i+1}</td>
+      <td style="font-weight:600">${x.name}</td>
+      <td>${x.code}</td>
+      <td>${x.phong}</td>
+      <td>${x.vitri}</td>
+      ${scoreCell(x.avgScore)}
+      ${scoreCell(x.latestScore)}
+      ${labelCell(x.latestLabel)}
+      ${flagCell(x.flag)}
+    </tr>
+  `).join('');
+}
 function renderCo(){
   const data=getData();
   const total=data.length;
